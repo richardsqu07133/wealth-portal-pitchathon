@@ -88,3 +88,10 @@ test('alerts for the seed portfolio cover every kind', () => {
   assert.strictEqual(drift.length, 2); // real estate over, bonds under (threshold 5 pts)
   assert.ok(Calc.alerts(seed).find(a => a.kind === 'tax-loss').text.includes('2'));
 });
+
+test('isStale flags appraisals older than 12 months before asOf', () => {
+  const ny = seed.realEstate.find(r => r.id === 'newyork');
+  const boston = seed.realEstate.find(r => r.id === 'boston');
+  assert.strictEqual(Calc.isStale(seed, ny), true);
+  assert.strictEqual(Calc.isStale(seed, boston), false);
+});

@@ -89,6 +89,20 @@ async function step(name, fn) {
     assert.ok(t.includes('Weighted duration'));
   });
 
+  // ---- Task 5: real estate ----
+  await step('real estate tab: totals, 3 properties, type mix, low occupancy and stale tags', async () => {
+    await tab('realestate');
+    const t = await text();
+    for (const v of ['$2,100,000', '$800,000', '$1,300,000', '$131,000']) assert.ok(t.includes(v), 'missing ' + v);
+    assert.strictEqual(await page.locator('#view tr.property').count(), 3);
+    assert.ok(/Multifamily[\s\S]{0,40}53\.8%/.test(t), 'multifamily 53.8%');
+    assert.ok(/Office[\s\S]{0,40}23\.1%/.test(t), 'office 23.1%');
+    assert.ok(/Industrial[\s\S]{0,40}23\.1%/.test(t), 'industrial 23.1%');
+    assert.strictEqual(await page.locator('#view tr.property.low-occ').count(), 1);
+    assert.ok((await page.locator('#view .pill:text-is("stale")').count()) >= 1);
+    assert.ok(t.includes('2024-03-01'));
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();

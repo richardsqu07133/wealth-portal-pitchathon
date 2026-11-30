@@ -78,6 +78,8 @@
     return { reserved: reserved, splits: splits, unallocated: unallocated, after: afterMix(p, add, { total: amount, cash: reserved + unallocated }) };
   }
 
+  function isStale(p, r) { return day(r.valuationDate) < addMonths(day(p.asOf), -12); }
+
   function alerts(p) {
     const out = [];
     const t = total(p);
@@ -96,7 +98,7 @@
     });
     const asOf = day(p.asOf);
     p.realEstate.forEach(r => {
-      if (day(r.valuationDate) < addMonths(asOf, -12)) out.push({ kind: 'stale-appraisal', severity: 'info', text: r.address + ' appraisal is out of date (last valued ' + r.valuationDate + ')' });
+      if (isStale(p, r)) out.push({ kind: 'stale-appraisal', severity: 'info', text: r.address + ' appraisal is out of date (last valued ' + r.valuationDate + ')' });
       const m = day(r.loanMaturity);
       if (m >= asOf && m <= addMonths(asOf, 12)) out.push({ kind: 'loan-maturity', severity: 'warn', text: r.address + ' loan matures ' + r.loanMaturity + '; may need liquidity or a refinance' });
     });
@@ -109,5 +111,5 @@
     return out;
   }
 
-  return { IDS: IDS, LABELS: LABELS, classValue: classValue, total: total, allocation: allocation, callsDue: callsDue, callsIn: callsIn, nextDollar: nextDollar, alerts: alerts };
+  return { IDS: IDS, LABELS: LABELS, classValue: classValue, total: total, allocation: allocation, callsDue: callsDue, callsIn: callsIn, isStale: isStale, nextDollar: nextDollar, alerts: alerts };
 });
