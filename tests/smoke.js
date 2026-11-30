@@ -71,6 +71,24 @@ async function step(name, fn) {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
+  // ---- Task 4: equities and bonds ----
+  await step('equities tab: 9 holdings, sector mix, AAPL concentration note', async () => {
+    await tab('equities');
+    const t = await text();
+    assert.strictEqual(await page.locator('#view tbody tr.holding').count(), 9);
+    for (const h of ['Ticker', 'Shares', 'Cost', 'Price', 'Value', 'Gain/Loss', '% of equity']) assert.ok(t.toLowerCase().includes(h.toLowerCase()), 'header ' + h);
+    assert.ok(/Technology[\s\S]{0,40}38%/.test(t), 'tech 38%');
+    assert.ok(t.includes('AAPL is 18% of equities'));
+  });
+  await step('bonds tab: 3 bonds with terms and weighted yield and duration', async () => {
+    await tab('bonds');
+    const t = await text();
+    assert.strictEqual(await page.locator('#view tbody tr.bond').count(), 3);
+    for (const h of ['Par', 'Coupon', 'Maturity', 'Price', 'YTM', 'Rating']) assert.ok(t.toLowerCase().includes(h.toLowerCase()), 'header ' + h);
+    assert.ok(t.includes('Weighted YTM'));
+    assert.ok(t.includes('Weighted duration'));
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
