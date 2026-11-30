@@ -139,6 +139,21 @@ async function step(name, fn) {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
+  // ---- Task 8: offline and layout (Review Focus 5) ----
+  await step('every tab renders offline with no console errors and no network requests', async () => {
+    const ids = await page.locator('[data-tab]').evaluateAll(els => els.map(e => e.getAttribute('data-tab')));
+    assert.deepStrictEqual(ids, ['overview', 'equities', 'bonds', 'realestate', 'pevc', 'upload']);
+    for (const id of ids) {
+      await tab(id);
+      assert.ok((await page.innerText('#view h1')).length > 0, id + ' has a heading');
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      assert.ok(overflow <= 0, id + ' overflows horizontally by ' + overflow);
+    }
+    const external = requests.filter(u => !u.startsWith('file://'));
+    assert.deepStrictEqual(external, [], 'external requests: ' + external.join(', '));
+    assert.deepStrictEqual(errors, [], 'console errors');
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
