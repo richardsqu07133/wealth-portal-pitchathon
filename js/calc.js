@@ -106,6 +106,8 @@
       const f = p.pevc.funds.find(x => x.id === c.fundId);
       out.push({ kind: 'capital-call', severity: 'warn', text: 'Capital call ' + Fmt.usd(c.amount) + ' due ' + c.due + (f ? ' (' + f.name + ')' : '') });
     });
+    const due90 = callsDue(p, 90);
+    if (due90 > p.cash) out.push({ kind: 'liquidity', severity: 'warn', text: 'Cash is short for upcoming capital calls: ' + Fmt.usd(due90) + ' due within 90 days vs ' + Fmt.usd(p.cash) + ' cash (shortfall ' + Fmt.usd(due90 - p.cash) + ')' });
     const losers = p.equities.holdings.filter(h => h.cost > equityValue(h));
     if (losers.length) out.push({ kind: 'tax-loss', severity: 'info', text: losers.length + ' positions have losses to harvest (' + losers.map(h => h.ticker).join(', ') + ')' });
     return out;

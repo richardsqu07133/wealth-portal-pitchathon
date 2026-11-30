@@ -95,3 +95,13 @@ test('isStale flags appraisals older than 12 months before asOf', () => {
   assert.strictEqual(Calc.isStale(seed, ny), true);
   assert.strictEqual(Calc.isStale(seed, boston), false);
 });
+
+test('liquidity alert fires only when calls due in 90 days exceed cash', () => {
+  assert.ok(!Calc.alerts(seed).some(a => a.kind === 'liquidity'));
+  const p = fresh();
+  p.pevc.calls.push({ fundId: 'northbeam', amount: 60000, due: '2027-01-20' });
+  const a = Calc.alerts(p).find(x => x.kind === 'liquidity');
+  assert.ok(a, 'expected a liquidity alert');
+  assert.strictEqual(a.severity, 'warn');
+  assert.ok(a.text.includes('$35,000'));
+});

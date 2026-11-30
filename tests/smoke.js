@@ -154,6 +154,32 @@ async function step(name, fn) {
     assert.deepStrictEqual(errors, [], 'console errors');
   });
 
+  // ---- Final-review fixes ----
+  await step('calculator: all reserved, Enter key, and tiny or infinite amounts', async () => {
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    await tab('overview');
+    await page.evaluate(() => { document.querySelector('#nd-result').innerHTML = ''; });
+    await page.fill('#nd-amount', '250000');
+    await page.press('#nd-amount', 'Enter');
+    assert.ok((await page.innerText('#nd-result')).includes('Bonds'), 'Enter key should run the calculator');
+    for (const v of ['0.4', 'Infinity']) {
+      await page.fill('#nd-amount', v);
+      await page.click('#nd-go');
+      assert.ok((await page.innerText('#nd-result')).includes('Enter an amount above $0'), 'input ' + v);
+    }
+    await page.evaluate(() => {
+      const p = structuredClone(window.PORTFOLIO);
+      p.pevc.calls.push({ fundId: 'northbeam', amount: 60000, due: '2027-01-20' });
+      App.setPortfolio(p);
+    });
+    await page.fill('#nd-amount', '100000');
+    await page.click('#nd-go');
+    const t = await page.innerText('#nd-result');
+    assert.ok(t.includes('Reserved for capital calls') && t.includes('nothing left to invest'), t);
+    assert.ok((await text()).includes('Cash is short for upcoming capital calls'), 'overview liquidity alert');
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();

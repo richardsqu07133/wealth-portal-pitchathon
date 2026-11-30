@@ -12,7 +12,8 @@
   }
 
   function resultHTML(p, amount) {
-    if (!(amount > 0)) return '<p class="msg">Enter an amount above $0 to see where it should go.</p>';
+    amount = Math.round(amount);
+    if (!(amount >= 1) || !isFinite(amount)) return '<p class="msg">Enter an amount above $0 to see where it should go.</p>';
     const r = Calc.nextDollar(p, amount);
     let h = '<table><tr><th>Where</th><th>Amount</th><th>Note</th></tr>';
     if (r.reserved > 0) h += '<tr><td>Reserved for capital calls</td><td>' + Fmt.usd(r.reserved) + '</td><td class="note">due within 90 days</td></tr>';
@@ -21,7 +22,8 @@
         (s.note === 'buy' ? 'add to position' : '<span class="pill">needs a deal</span>') + '</td></tr>';
     });
     h += '</table>';
-    if (!r.splits.length && r.unallocated > 0) h += '<p class="msg">No underweight class. ' + Fmt.usd(r.unallocated) + ' stays in cash.</p>';
+    if (!r.splits.length && r.unallocated === 0 && r.reserved > 0) h += '<p class="msg">All ' + Fmt.usd(r.reserved) + ' is set aside for capital calls due within 90 days; nothing left to invest.</p>';
+    else if (!r.splits.length && r.unallocated > 0) h += '<p class="msg">No underweight class. ' + Fmt.usd(r.unallocated) + ' stays in cash.</p>';
     else if (r.unallocated > 0) h += '<p class="msg">' + Fmt.usd(r.unallocated) + ' is left over because every underweight class has reached its target.</p>';
     h += '<p class="note">Mix after: ' + r.after.map(x => Calc.LABELS[x.id] + ' ' + Fmt.pct(x.current)).join(' · ') + '</p>';
     return h;
@@ -39,6 +41,10 @@
       '<label>Amount <input id="nd-amount" type="text" inputmode="numeric" value="100000"></label> ' +
       '<button class="btn" id="nd-go">Recommend</button><div id="nd-result">' + resultHTML(p, 100000) + '</div></div>';
   }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.id === 'nd-amount') document.getElementById('nd-go').click();
+  });
 
   document.addEventListener('click', function (e) {
     if (!e.target.closest('#nd-go')) return;

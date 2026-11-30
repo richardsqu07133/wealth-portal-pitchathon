@@ -34,7 +34,8 @@ flagged "needs a deal" because they cannot be bought instantly.
 2. PE/VC alert: a $75,000 capital call is due in 28 days.
 3. Upload: open the Northbeam capital-call PDF, review the extracted fields, approve. Calls due in 90 days
    become $135,000 and cash is now short.
-4. Overview: run the next-dollar calculator.
+4. Overview: run the next-dollar calculator with $250,000. After the approval in step 3, a smaller amount
+   can be fully absorbed by the capital-call reserve.
 
 ## Roadmap
 
