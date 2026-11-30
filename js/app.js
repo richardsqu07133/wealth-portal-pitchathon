@@ -20,7 +20,8 @@
   window.App = {
     state: state,
     setPortfolio: function (p) { state.portfolio = p; render(); },
-    render: render
+    render: render,
+    go: function (id) { state.active = id; render(); window.scrollTo(0, 0); }
   };
   render();
 })();

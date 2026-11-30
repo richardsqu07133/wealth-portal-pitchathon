@@ -52,3 +52,5 @@ th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: upp
 td.low-occ { background: var(--warn-soft); }
 .prop-table th.prop-col { text-align: right; font-size: 13px; text-transform: none; color: var(--ink); }
 .prop-table td:first-child { color: var(--muted); }
+.doc-item.selected { background: var(--accent); color: #fff; }
+.doc-item.selected .note { color: #dbe7fb; }

@@ -44,3 +44,11 @@ test('bond statement updates the Treasury price to 99.5', () => {
   assert.strictEqual(r.bonds.find(b => b.type === 'Treasury').price, 99.5);
   assert.strictEqual(Math.round(Calc.classValue(r, 'bonds')), 452950);
 });
+
+test('every document lists which tabs it changes', () => {
+  const tabs = ['overview', 'bonds', 'realestate', 'pevc'];
+  for (const d of Extraction.DOCS) {
+    assert.ok(Array.isArray(d.changes) && d.changes.length >= 1, d.id + ' has changes');
+    assert.ok(d.changes.every(c => tabs.includes(c.tab) && c.text.length > 0), d.id + ' change entries');
+  }
+});

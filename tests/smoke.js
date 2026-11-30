@@ -186,6 +186,24 @@ async function step(name, fn) {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
+  // ---- Upload clarity: preview, highlight, what changed, jump links ----
+  await step('upload: selected doc highlighted, preview says what will change, links jump to the changed tab', async () => {
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    await tab('upload');
+    await page.click('#view .doc-item[data-doc="rent-roll-ny-office"]');
+    assert.strictEqual(await page.locator('#view .doc-item.selected').count(), 1);
+    let t = await text();
+    assert.ok(t.includes('When approved'), 'preview heading');
+    assert.ok(t.includes('occupancy changes from 78% to 85%'), 'preview text');
+    await page.click('#approve');
+    t = await text();
+    assert.ok(t.includes('Updated') && t.includes('Go to Real Estate'), 'after-approval summary');
+    await page.click('#view [data-goto="realestate"]');
+    assert.ok((await page.innerText('#view h1')).includes('Real Estate'));
+    assert.ok((await text()).includes('85%'));
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
