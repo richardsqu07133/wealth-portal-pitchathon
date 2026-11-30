@@ -118,6 +118,27 @@ async function step(name, fn) {
     for (const k of ['Unfunded commitment', 'DPI', 'TVPI']) assert.ok(t.includes(k), 'key ' + k);
   });
 
+  // ---- Task 7: simulated upload and verify ----
+  await step('upload tab: lists 3 docs, shows simulated fields, approve updates the portfolio once', async () => {
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    await tab('upload');
+    assert.strictEqual(await page.locator('#view .doc-item').count(), 3);
+    await page.click('#view .doc-item[data-doc="capital-call-northbeam"]');
+    let t = await text();
+    assert.ok(t.includes('Simulated extraction'));
+    assert.ok(t.includes('$60,000') && t.includes('2027-01-20'));
+    await page.click('#approve');
+    t = await text();
+    assert.ok(t.includes('Already applied'));
+    assert.strictEqual(await page.isDisabled('#approve'), true);
+    await tab('overview');
+    assert.ok((await text()).includes('$135,000'));
+    await tab('pevc');
+    assert.ok((await text()).includes('2027-01-20'));
+    assert.ok((await text()).includes('Cash is short'));
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
