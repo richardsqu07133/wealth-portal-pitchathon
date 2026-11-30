@@ -103,6 +103,21 @@ async function step(name, fn) {
     assert.ok(t.includes('2024-03-01'));
   });
 
+  // ---- Task 6: PE/VC ----
+  await step('pe/vc tab: funds with DPI/TVPI, next-12-month calls, cash cover, key terms', async () => {
+    await tab('pevc');
+    const t = await text();
+    assert.strictEqual(await page.locator('#view tr.fund').count(), 3);
+    for (const h of ['Commitment', 'Called', 'Unfunded', 'NAV', 'DPI', 'TVPI']) assert.ok(t.toLowerCase().includes(h.toLowerCase()), 'header ' + h);
+    const apex = await page.locator('#view tr.fund').first().innerText();
+    assert.ok(apex.includes('0.15x') && apex.includes('1.18x'), 'apex DPI/TVPI: ' + apex);
+    assert.ok(t.includes('Next 12 months'));
+    const first = await page.locator('#view .call-row').first().innerText();
+    assert.ok(first.includes('$75,000') && first.includes('2026-12-28'), first);
+    assert.ok(t.includes('Cash covers'));
+    for (const k of ['Unfunded commitment', 'DPI', 'TVPI']) assert.ok(t.includes(k), 'key ' + k);
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
