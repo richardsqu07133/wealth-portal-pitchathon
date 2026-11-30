@@ -1,33 +1,56 @@
-// Real Estate tab (owner: Fiona)
+// Real Estate tab (owner: Fiona). Layout follows the team doc mockup.
 (function () {
   function render(p) {
+    const R = p.realEstate;
     const att = r => ({ value: r.ownership / 100 * r.value, debt: r.ownership / 100 * r.debt, noi: r.ownership / 100 * r.noi });
     const eq = r => r.ownership / 100 * (r.value - r.debt);
-    const sum = f => p.realEstate.reduce((s, r) => s + f(r), 0);
+    const sum = f => R.reduce((s, r) => s + f(r), 0);
     const totalEq = sum(eq);
-    const rows = p.realEstate.map(r => {
-      const a = att(r), low = r.occupancy < 80, stale = Calc.isStale(p, r);
-      return '<tr class="property' + (low ? ' low-occ' : '') + '"><td>' + r.address + ' <span class="note">' + r.type + '</span></td><td>' + r.ownership + '%</td><td>' + Fmt.usd(a.value) + '</td><td>' + Fmt.usd(a.debt) +
-        '</td><td>' + Fmt.usd(eq(r)) + '</td><td>' + Fmt.usd(a.noi) + '</td><td>' + r.capRate + '%</td><td>' + r.occupancy + '%' + (low ? ' <span class="pill">Low occupancy</span>' : '') +
-        '</td><td>' + r.valuationDate + (stale ? ' <span class="pill">stale</span>' : '') + '</td><td>' + r.loanMaturity + '</td></tr>';
-    }).join('');
+    const line = (label, val) => '<div class="line">' + label + ': <b>' + val + '</b></div>';
+
+    const cols = (fn) => R.map(fn).join('');
+    const table = '<table class="prop-table"><thead><tr><th></th>' + R.map((r, i) => '<th class="prop-col">Property ' + (i + 1) + '</th>').join('') + '</tr></thead><tbody>' +
+      '<tr><td>Property type</td>' + cols(r => '<td>' + r.type + '</td>') + '</tr>' +
+      '<tr><td>Location</td>' + cols(r => '<td>' + r.address.split(',')[0] + '</td>') + '</tr>' +
+      '<tr><td>Market value</td>' + cols(r => '<td>' + Fmt.usd(r.value) + '</td>') + '</tr>' +
+      '<tr><td>Ownership</td>' + cols(r => '<td>' + r.ownership + '%</td>') + '</tr>' +
+      '<tr><td>Outstanding property debt</td>' + cols(r => '<td>' + Fmt.usd(r.debt) + '</td>') + '</tr>' +
+      '<tr><td>Client net equity</td>' + cols(r => '<td>' + Fmt.usd(eq(r)) + '</td>') + '</tr>' +
+      '<tr><td>Annual property NOI</td>' + cols(r => '<td>' + Fmt.usd(r.noi) + '</td>') + '</tr>' +
+      '<tr><td>Cap rate</td>' + cols(r => '<td>' + r.capRate + '%</td>') + '</tr>' +
+      '<tr><td>Occupancy</td>' + cols(r => r.occupancy < 80 ? '<td class="low-occ">' + r.occupancy + '% <span class="pill">Low</span></td>' : '<td>' + r.occupancy + '%</td>') + '</tr>' +
+      '<tr><td>Valuation date</td>' + cols(r => '<td>' + r.valuationDate + (Calc.isStale(p, r) ? ' <span class="pill">stale</span>' : '') + '</td>') + '</tr>' +
+      '<tr><td>Loan maturity</td>' + cols(r => '<td>' + r.loanMaturity + '</td>') + '</tr></tbody></table>';
+
     const types = {};
-    p.realEstate.forEach(r => { types[r.type] = (types[r.type] || 0) + eq(r); });
+    R.forEach(r => { types[r.type] = (types[r.type] || 0) + eq(r); });
     const typeRows = Object.keys(types).sort((a, b) => types[b] - types[a]).map(t => {
       const pc = types[t] / totalEq * 100;
       return '<div class="alloc-row"><div class="nm">' + t + '</div><div class="track"><div class="fill" style="width:' + pc + '%"></div></div><div class="nums">' + Fmt.pct(pc) + '</div></div>';
     }).join('');
+
     const a = Calc.allocation(p).find(x => x.id === 'realEstate');
-    const notes = Calc.alerts(p).filter(x => ['occupancy', 'stale-appraisal', 'loan-maturity'].indexOf(x.kind) >= 0).map(x => '<div class="alert ' + x.severity + '">' + x.text + '</div>');
-    if (a.drift > 0) notes.unshift('<div class="alert warn">Real estate is ' + a.drift.toFixed(1) + ' pts over target (' + Fmt.pct(a.current) + ' vs ' + Fmt.pct(a.target) + '). Evaluate underweight classes before adding real estate.</div>');
-    return '<h1>Real Estate</h1><p class="sub">Source: appraisals, rent rolls and mortgage statements, entered manually or uploaded. Values are the client\'s ownership share.</p>' +
-      '<div class="kpis"><div class="kpi"><div class="v">' + Fmt.usd(sum(r => att(r).value)) + '</div><div class="l">Attributable property value</div></div>' +
-      '<div class="kpi"><div class="v">' + Fmt.usd(sum(r => att(r).debt)) + '</div><div class="l">Attributable debt</div></div>' +
-      '<div class="kpi"><div class="v">' + Fmt.usd(totalEq) + '</div><div class="l">Net real estate equity</div></div>' +
-      '<div class="kpi"><div class="v">' + Fmt.usd(sum(r => att(r).noi)) + '</div><div class="l">Annual attributable NOI</div></div></div>' +
-      '<div class="card" style="overflow-x:auto"><table><thead><tr><th>Property</th><th>Own.</th><th>Value</th><th>Debt</th><th>Net equity</th><th>NOI</th><th>Cap rate</th><th>Occupancy</th><th>Valued</th><th>Loan due</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-      '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Allocation by property type (net equity)</h2>' + typeRows + '</div><div class="card"><h2>Alerts</h2>' + notes.join('') + '</div></div>' +
-      '<div class="card" style="margin-top:16px"><dl class="key"><dt>NOI (net operating income)</dt><dd>Rent and other income minus operating costs, before loan payments.</dd><dt>Cap rate</dt><dd>NOI divided by the property value. A rough yield.</dd><dt>Net equity</dt><dd>The client\'s share of value minus their share of the debt.</dd></dl></div>';
+    const drift = (a.drift >= 0 ? '+' : '') + +a.drift.toFixed(1);
+    const rec = a.drift > 0
+      ? "Real estate is overweight relative to the client's target allocation. The advisor should evaluate underweight asset classes before increasing real estate exposure."
+      : "Real estate is at or below the client's target allocation. The advisor can consider adding real estate exposure.";
+    const kinds = Calc.alerts(p).map(x => x.kind);
+    const alerts = [];
+    if (a.drift > 0) alerts.push("Real estate allocation exceeds the client's target.");
+    R.filter(r => r.occupancy < 80).forEach(r => alerts.push(r.address.split(',')[0] + ' ' + r.type.toLowerCase() + ' property has a low occupancy rate of ' + r.occupancy + '%.'));
+    if (kinds.indexOf('loan-maturity') >= 0) alerts.push('Upcoming loan maturities may require additional liquidity.');
+    if (kinds.indexOf('stale-appraisal') >= 0) alerts.push('Outdated property appraisals should be reviewed.');
+
+    return '<h1>Real Estate</h1><p class="sub">Source: appraisals, rent rolls and mortgage statements, entered manually or uploaded.</p>' +
+      '<div class="card"><div class="line">Client: <b>' + p.client.name + '</b></div>' +
+      line('Total attributable property value', Fmt.usdShort(sum(r => att(r).value))) + line('Total attributable debt', Fmt.usdShort(sum(r => att(r).debt))) +
+      line('Net real estate equity', Fmt.usdShort(totalEq)) + line('Annual attributable NOI', Fmt.usdShort(sum(r => att(r).noi))) + '</div>' +
+      '<div class="card" style="margin-top:16px;overflow-x:auto"><h2>Holdings</h2>' + table + '</div>' +
+      '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Real Estate Allocation by Property Type</h2>' + typeRows + '</div>' +
+      '<div class="card"><h2>Portfolio Allocation</h2>' + line('Total client portfolio', Fmt.usdShort(Calc.total(p))) + line('Current real estate allocation', Fmt.pct(a.current)) +
+      line('Target real estate allocation', +a.target.toFixed(1) + '%') + line('Allocation drift', drift + ' percentage points') + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><div class="line"><b>Next Dollar Recommendation:</b> ' + rec + '</div></div>' +
+      '<div class="card" style="margin-top:16px"><h2>Alerts</h2>' + alerts.map(t => '<div class="alert warn">' + t + '</div>').join('') + '</div>';
   }
   window.TABS = window.TABS || [];
   window.TABS.push({ id: 'realestate', label: 'Real Estate', render: render });

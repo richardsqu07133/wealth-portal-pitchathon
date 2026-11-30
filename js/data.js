@@ -10,6 +10,11 @@
     targets: { equities: 35, bonds: 20, realEstate: 25, pevc: 17.5, cash: 2.5 },
     cash: 100000,
     equities: {
+      dayChangePct: 0.8,
+      // Illustrative performance; YTD pair comes from the team doc.
+      performance: { '1M': { portfolio: 1.1, sp500: 0.9 }, 'YTD': { portfolio: 14, sp500: 12 }, '1Y': { portfolio: 16, sp500: 13 } },
+      sectorTargets: { Technology: 30 },
+      nextDollar: { amount: 60000, to: ['Health Care', 'Industrials'] },
       holdings: [
         { ticker: 'AAPL', name: 'Apple Inc.', sector: 'Technology', shares: 1000, cost: 180000, price: 225 },
         { ticker: 'MSFT', name: 'Microsoft Corp.', sector: 'Technology', shares: 300, cost: 120000, price: 500 },

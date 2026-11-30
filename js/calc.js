@@ -91,7 +91,7 @@
     const eq = classValue(p, 'equities');
     p.equities.holdings.forEach(h => {
       const share = equityValue(h) / eq * 100;
-      if (share > 15) out.push({ kind: 'concentration', severity: 'warn', text: h.ticker + ' is ' + Math.round(share) + '% of equities' });
+      if (share > 15) out.push({ kind: 'concentration', severity: 'warn', text: h.ticker + ' is ' + Math.round(share) + '% of equity' });
     });
     p.realEstate.forEach(r => {
       if (r.occupancy < 80) out.push({ kind: 'occupancy', severity: 'warn', text: r.address + ' ' + r.type.toLowerCase() + ' occupancy is ' + r.occupancy + '%' });

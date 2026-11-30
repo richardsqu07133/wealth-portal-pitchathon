@@ -54,3 +54,11 @@ test('asOf is fixed', () => {
   assert.strictEqual(P.asOf, '2026-11-30');
   assert.strictEqual(P.client.name, 'J. Smith');
 });
+
+test('equities carry the doc mockup fields', () => {
+  assert.strictEqual(P.equities.dayChangePct, 0.8);
+  assert.deepStrictEqual(P.equities.performance.YTD, { portfolio: 14, sp500: 12 });
+  assert.deepStrictEqual(Object.keys(P.equities.performance), ['1M', 'YTD', '1Y']);
+  assert.strictEqual(P.equities.sectorTargets.Technology, 30);
+  assert.deepStrictEqual(P.equities.nextDollar, { amount: 60000, to: ['Health Care', 'Industrials'] });
+});

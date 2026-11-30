@@ -72,13 +72,18 @@ async function step(name, fn) {
   });
 
   // ---- Task 4: equities and bonds ----
-  await step('equities tab: 9 holdings, sector mix, AAPL concentration note', async () => {
+  await step('equities tab follows the doc mockup', async () => {
     await tab('equities');
     const t = await text();
+    for (const v of ['Client: J. Smith', 'Equity value: $1.25M', 'Day: +0.8%', 'Cash: $100K']) assert.ok(t.includes(v), 'strip ' + v);
     assert.strictEqual(await page.locator('#view tbody tr.holding').count(), 9);
     for (const h of ['Ticker', 'Shares', 'Cost', 'Price', 'Value', 'Gain/Loss', '% of equity']) assert.ok(t.toLowerCase().includes(h.toLowerCase()), 'header ' + h);
-    assert.ok(/Technology[\s\S]{0,40}38%/.test(t), 'tech 38%');
-    assert.ok(t.includes('AAPL is 18% of equities'));
+    assert.ok(/Technology[\s\S]{0,60}38%[\s\S]{0,30}target 30%/.test(t), 'tech 38% (target 30%)');
+    assert.ok(t.includes('Performance vs S&P 500'));
+    for (const p of ['1M', 'YTD', '1Y']) assert.ok(t.includes(p), 'period ' + p);
+    assert.ok(t.includes('Portfolio +14%') && t.includes('S&P +12%'), 'YTD performance');
+    assert.ok(/Next dollar:[^\n]*Technology[^\n]*\$60K[^\n]*Health Care and Industrials/.test(t), 'next dollar line');
+    for (const a of ['AAPL is 18% of equity', 'JNJ earnings Dec 10', '2 positions have losses to harvest']) assert.ok(t.includes(a), 'alert ' + a);
   });
   await step('bonds tab: 3 bonds with terms and weighted yield and duration', async () => {
     await tab('bonds');
@@ -90,17 +95,18 @@ async function step(name, fn) {
   });
 
   // ---- Task 5: real estate ----
-  await step('real estate tab: totals, 3 properties, type mix, low occupancy and stale tags', async () => {
+  await step('real estate tab follows the doc mockup', async () => {
     await tab('realestate');
     const t = await text();
-    for (const v of ['$2,100,000', '$800,000', '$1,300,000', '$131,000']) assert.ok(t.includes(v), 'missing ' + v);
-    assert.strictEqual(await page.locator('#view tr.property').count(), 3);
-    assert.ok(/Multifamily[\s\S]{0,40}53\.8%/.test(t), 'multifamily 53.8%');
-    assert.ok(/Office[\s\S]{0,40}23\.1%/.test(t), 'office 23.1%');
-    assert.ok(/Industrial[\s\S]{0,40}23\.1%/.test(t), 'industrial 23.1%');
-    assert.strictEqual(await page.locator('#view tr.property.low-occ').count(), 1);
+    for (const v of ['Client: J. Smith', 'Total attributable property value: $2.1M', 'Total attributable debt: $800K', 'Net real estate equity: $1.3M', 'Annual attributable NOI: $131K']) assert.ok(t.includes(v), 'missing ' + v);
+    assert.strictEqual(await page.locator('#view th.prop-col').count(), 3);
+    for (const v of ['Outstanding property debt', 'Client net equity', '$1,200,000', '$2,000,000', '$800,000', '2024-03-01']) assert.ok(t.includes(v), 'table ' + v);
+    assert.ok(/Multifamily[\s\S]{0,40}53\.8%/.test(t) && /Office[\s\S]{0,40}23\.1%/.test(t) && /Industrial[\s\S]{0,40}23\.1%/.test(t), 'type mix');
+    for (const v of ['Total client portfolio: $4M', 'Current real estate allocation: 32.5%', 'Target real estate allocation: 25%', 'Allocation drift: +7.5 percentage points']) assert.ok(t.includes(v), 'alloc ' + v);
+    assert.ok(t.includes("Next Dollar Recommendation: Real estate is overweight relative to the client's target allocation. The advisor should evaluate underweight asset classes before increasing real estate exposure."));
+    for (const a of ["Real estate allocation exceeds the client's target.", 'New York office property has a low occupancy rate of 78%.', 'Upcoming loan maturities may require additional liquidity.', 'Outdated property appraisals should be reviewed.']) assert.ok(t.includes(a), 'alert ' + a);
+    assert.strictEqual(await page.locator('#view td.low-occ').count(), 1);
     assert.ok((await page.locator('#view .pill:text-is("stale")').count()) >= 1);
-    assert.ok(t.includes('2024-03-01'));
   });
 
   // ---- Task 6: PE/VC ----
