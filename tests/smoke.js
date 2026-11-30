@@ -125,10 +125,10 @@ async function step(name, fn) {
   });
 
   // ---- Task 7: simulated upload and verify ----
-  await step('upload tab: lists 3 docs, shows simulated fields, approve updates the portfolio once', async () => {
+  await step('upload tab: lists 4 docs, shows simulated fields, approve updates the portfolio once', async () => {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
     await tab('upload');
-    assert.strictEqual(await page.locator('#view .doc-item').count(), 9);
+    assert.strictEqual(await page.locator('#view .doc-item').count(), 4);
     await page.click('#view .doc-item[data-doc="capital-call-northbeam"]');
     let t = await text();
     assert.ok(t.includes('Simulated extraction'));
@@ -190,33 +190,33 @@ async function step(name, fn) {
   await step('upload: selected doc highlighted, preview says what will change, links jump to the changed tab', async () => {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
     await tab('upload');
-    await page.click('#view .doc-item[data-doc="rent-roll-ny-office"]');
+    await page.click('#view .doc-item[data-doc="appraisal-newyork-office"]');
     assert.strictEqual(await page.locator('#view .doc-item.selected').count(), 1);
     let t = await text();
     assert.ok(t.includes('When approved'), 'preview heading');
-    assert.ok(t.includes('occupancy changes from 78% to 85%'), 'preview text');
+    assert.ok(t.includes('falls from $2,000,000 to $1,800,000'), 'preview text');
     await page.click('#approve');
     t = await text();
     assert.ok(t.includes('Updated') && t.includes('Go to Real Estate'), 'after-approval summary');
     await page.click('#view [data-goto="realestate"]');
     assert.ok((await page.innerText('#view h1')).includes('Real Estate'));
-    assert.ok((await text()).includes('85%'));
+    assert.ok((await text()).includes('$1,800,000'));
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
   // ---- All sample documents: approve every one, every tab still renders ----
-  await step('approving all nine documents leaves every tab rendering', async () => {
+  await step('approving all four documents leaves every tab rendering', async () => {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
     await tab('upload');
     const ids = await page.locator('#view .doc-item').evaluateAll(els => els.map(e => e.getAttribute('data-doc')));
-    assert.strictEqual(ids.length, 9);
+    assert.strictEqual(ids.length, 4);
     for (const id of ids) {
       await tab('upload');
       await page.click('#view .doc-item[data-doc="' + id + '"]');
       await page.click('#approve');
       assert.ok((await text()).includes('Already applied'), id);
     }
-    assert.strictEqual(await page.evaluate(() => App.state.portfolio.appliedDocs.length), 9);
+    assert.strictEqual(await page.evaluate(() => App.state.portfolio.appliedDocs.length), 4);
     for (const t of ['overview', 'equities', 'bonds', 'realestate', 'pevc']) {
       await tab(t);
       assert.ok((await page.innerText('#view h1')).length > 0, t);
@@ -224,6 +224,23 @@ async function step(name, fn) {
     }
     await tab('bonds');
     assert.strictEqual(await page.locator('#view tbody tr.bond').count(), 2);
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+  });
+
+  // ---- Equities documents have a visible effect ----
+  await step('equities trade documents change the Equities and Overview tabs', async () => {
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    await tab('upload');
+    await page.click('#view .doc-item[data-doc="trade-confirmation-aapl-trim"]');
+    assert.ok((await text()).includes('Go to Equities'));
+    await page.click('#approve');
+    await page.click('#view [data-goto="equities"]');
+    let t = await text();
+    assert.ok(t.includes('Equity value: $1.21M') || t.includes('Equity value: $1.2M'), 'equity value strip');
+    assert.ok(!t.includes('AAPL is'), 'AAPL concentration alert should clear');
+    assert.ok((await page.locator('#view tr.holding').first().innerText()).includes('800'), 'AAPL shares');
+    await tab('overview');
+    assert.ok((await text()).includes('$145,000'), 'cash on overview');
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
