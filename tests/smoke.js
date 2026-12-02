@@ -41,35 +41,6 @@ async function step(name, fn) {
   await step('overview lists at least 3 alerts', async () => {
     assert.ok((await page.locator('.alert').count()) >= 3);
   });
-  await step('calculator: $100,000 reserves capital calls and recommends bonds', async () => {
-    await page.fill('#nd-amount', '100000');
-    await page.click('#nd-go');
-    const t = await page.innerText('#nd-result');
-    assert.ok(t.includes('Reserved for capital calls'));
-    assert.ok(t.includes('$75,000'));
-    assert.ok(t.includes('Bonds'));
-  });
-  await step('calculator: 0 and abc show a plain message, no splits', async () => {
-    for (const v of ['0', 'abc', '']) {
-      await page.fill('#nd-amount', v);
-      await page.click('#nd-go');
-      const t = await page.innerText('#nd-result');
-      assert.ok(t.includes('Enter an amount above $0'), 'for input "' + v + '": ' + t);
-      assert.ok(!t.includes('Bonds'));
-    }
-  });
-  await step('calculator: reports when nothing is underweight', async () => {
-    const msg = await page.evaluate(() => {
-      const p = structuredClone(window.PORTFOLIO);
-      p.targets = { equities: 0, bonds: 0, realEstate: 0, pevc: 0, cash: 100 };
-      App.setPortfolio(p);
-      document.querySelector('#nd-amount').value = '100000';
-      document.querySelector('#nd-go').click();
-      return document.querySelector('#nd-result').innerText;
-    });
-    assert.ok(msg.includes('No underweight class'));
-    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
-  });
 
   // ---- Task 4: equities and bonds ----
   await step('equities tab follows the doc mockup', async () => {
@@ -161,27 +132,17 @@ async function step(name, fn) {
   });
 
   // ---- Final-review fixes ----
-  await step('calculator: all reserved, Enter key, and tiny or infinite amounts', async () => {
+  await step('overview has no next-dollar calculator, but still flags the cash shortfall', async () => {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
     await tab('overview');
-    await page.evaluate(() => { document.querySelector('#nd-result').innerHTML = ''; });
-    await page.fill('#nd-amount', '250000');
-    await page.press('#nd-amount', 'Enter');
-    assert.ok((await page.innerText('#nd-result')).includes('Bonds'), 'Enter key should run the calculator');
-    for (const v of ['0.4', 'Infinity']) {
-      await page.fill('#nd-amount', v);
-      await page.click('#nd-go');
-      assert.ok((await page.innerText('#nd-result')).includes('Enter an amount above $0'), 'input ' + v);
-    }
+    const t0 = await text();
+    assert.ok(!t0.includes('Where should the next dollar go?'), 'calculator heading should be gone');
+    assert.strictEqual(await page.locator('#nd-go, #nd-amount, #nd-result').count(), 0);
     await page.evaluate(() => {
       const p = structuredClone(window.PORTFOLIO);
       p.pevc.calls.push({ fundId: 'northbeam', amount: 60000, due: '2027-01-20' });
       App.setPortfolio(p);
     });
-    await page.fill('#nd-amount', '100000');
-    await page.click('#nd-go');
-    const t = await page.innerText('#nd-result');
-    assert.ok(t.includes('Reserved for capital calls') && t.includes('nothing left to invest'), t);
     assert.ok((await text()).includes('Cash is short for upcoming capital calls'), 'overview liquidity alert');
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });

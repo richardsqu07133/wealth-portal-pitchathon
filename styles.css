@@ -39,7 +39,7 @@ th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--li
 th:first-child, td:first-child { text-align: left; }
 th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
 .neg-text { color: #b3261e; } .pos-text { color: var(--good); }
-.nd input { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; width: 140px; }
+
 .btn { font: inherit; padding: 8px 14px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; cursor: pointer; }
 .btn:hover { filter: brightness(1.08); } .btn.ghost { background: var(--accent-soft); color: var(--accent); }
 .msg { color: var(--muted); margin: 10px 0 0; }
