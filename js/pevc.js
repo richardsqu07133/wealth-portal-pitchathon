@@ -1,4 +1,4 @@
-// PE/VC tab (owner: Ishika)
+// Private Investments tab (PE/VC funds) (owner: Ishika)
 (function () {
   function render(p) {
     const funds = p.pevc.funds, name = id => (funds.find(f => f.id === id) || { name: id }).name;
@@ -13,7 +13,7 @@
     const cover = p.cash >= due90
       ? '<div class="alert info">Cash covers the next 90 days of calls (' + Fmt.usd(p.cash) + ' cash vs ' + Fmt.usd(due90) + ' due).</div>'
       : '<div class="alert warn">Cash is short for the next 90 days of calls: ' + Fmt.usd(due90) + ' due vs ' + Fmt.usd(p.cash) + ' cash. Shortfall ' + Fmt.usd(due90 - p.cash) + '; the client may need to sell equities or bonds.</div>';
-    return '<h1>PE/VC</h1><p class="sub">Source: fund administrator statements, capital call notices and K-1s. NAV arrives quarterly, often late.</p>' +
+    return '<h1>Private Investments</h1><p class="sub">Source: fund administrator statements, capital call notices and K-1s. NAV arrives quarterly, often late.</p>' +
       '<div class="kpis"><div class="kpi"><div class="v">' + Fmt.usd(nav) + '</div><div class="l">Latest NAV</div></div>' +
       '<div class="kpi"><div class="v">' + Fmt.usd(unfunded) + '</div><div class="l">Unfunded commitments</div></div>' +
       '<div class="kpi"><div class="v">' + Fmt.usd(due90) + '</div><div class="l">Calls due in 90 days</div></div></div>' +
@@ -24,5 +24,5 @@
       '<dt>TVPI</dt><dd>(Cash returned + current value) divided by cash paid in. Total value multiple.</dd></dl></div></div>';
   }
   window.TABS = window.TABS || [];
-  window.TABS.push({ id: 'pevc', label: 'PE/VC', render: render });
+  window.TABS.push({ id: 'pevc', label: 'Private Investments', render: render });
 })();

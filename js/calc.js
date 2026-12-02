@@ -3,7 +3,7 @@
   else root.Calc = factory(root.Fmt);
 })(typeof self !== 'undefined' ? self : this, function (Fmt) {
   const IDS = ['equities', 'bonds', 'realEstate', 'pevc', 'cash'];
-  const LABELS = { equities: 'Equities', bonds: 'Bonds', realEstate: 'Real Estate', pevc: 'PE/VC', cash: 'Cash' };
+  const LABELS = { equities: 'Equities', bonds: 'Bonds', realEstate: 'Real Estate', pevc: 'Private Investments', cash: 'Cash' };
   const ILLIQUID = { realEstate: true, pevc: true };
 
   const day = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));

@@ -49,7 +49,7 @@
       }
     },
     {
-      id: 'capital-call-northbeam', filename: 'capital-call-northbeam.pdf', kind: 'PE/VC: capital call notice',
+      id: 'capital-call-northbeam', filename: 'capital-call-northbeam.pdf', kind: 'Private investments: capital call notice',
       fields: { 'Fund': 'Northbeam Ventures IV', 'Call amount': '$60,000', 'Due date': '2027-01-20', 'Unfunded after call': '$90,000' },
       changes: [
         { tab: 'pevc', text: 'Adds a $60,000 capital call due 2027-01-20 to Northbeam Ventures IV' },

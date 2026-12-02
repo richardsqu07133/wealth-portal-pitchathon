@@ -105,3 +105,7 @@ test('liquidity alert fires only when calls due in 90 days exceed cash', () => {
   assert.strictEqual(a.severity, 'warn');
   assert.ok(a.text.includes('$35,000'));
 });
+
+test('the private investments class is labeled in plain words, not PE/VC', () => {
+  assert.strictEqual(row(seed, 'pevc').label, 'Private Investments');
+});

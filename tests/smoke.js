@@ -244,6 +244,24 @@ async function step(name, fn) {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
+  // ---- Plain-language naming: "Private Investments", never "PE/VC" ----
+  await step('private investments tab is named in plain words everywhere', async () => {
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    const labels = await page.locator('[data-tab]').evaluateAll(els => els.map(e => e.textContent.trim()));
+    assert.ok(labels.includes('Private Investments'), 'tab label, got ' + labels.join(', '));
+    await tab('pevc');
+    assert.ok((await page.innerText('#view h1')).includes('Private Investments'));
+    for (const id of ['overview', 'equities', 'bonds', 'realestate', 'pevc', 'upload']) {
+      await tab(id);
+      assert.ok(!(await text()).includes('PE/VC'), 'PE/VC still shown on ' + id);
+    }
+    await tab('upload');
+    await page.click('#view .doc-item[data-doc="capital-call-northbeam"]');
+    await page.click('#approve');
+    assert.ok((await page.innerText('#view')).includes('Go to Private Investments'));
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+  });
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
