@@ -54,3 +54,14 @@ td.low-occ { background: var(--warn-soft); }
 .prop-table td:first-child { color: var(--muted); }
 .doc-item.selected { background: var(--accent); color: #fff; }
 .doc-item.selected .note { color: #dbe7fb; }
+.stepper { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0 0 16px; }
+.step { font: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 20px; padding: 6px 14px; cursor: pointer; color: var(--muted); }
+.step .num { display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; margin-right: 4px; }
+.step.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.step:disabled { opacity: .5; cursor: not-allowed; }
+.pct-input { width: 70px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; text-align: right; }
+.money-input { width: 130px; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.status.ok { color: var(--good); font-weight: 600; } .status.bad { color: #b3261e; font-weight: 600; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.small { padding: 2px 10px; font-size: 13px; }
+.nav { margin-top: 16px; }

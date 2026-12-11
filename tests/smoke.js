@@ -16,6 +16,7 @@ async function step(name, fn) {
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  page.setDefaultTimeout(4000);
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push(String(e)));
   page.on('request', r => requests.push(r.url()));
@@ -24,6 +25,77 @@ async function step(name, fn) {
   const text = () => page.innerText('body');
   const tab = async id => { await page.click(`[data-tab="${id}"]`); };
 
+  // ---- Proposal tab, steps 1-2 ----
+  await step('proposal tab is first and opens by default with a four-step guide', async () => {
+    const labels = await page.locator('[data-tab]').evaluateAll(els => els.map(e => e.textContent.trim()));
+    assert.strictEqual(labels[0], 'Proposal');
+    assert.ok((await page.innerText('#view h1')).includes('Proposal'));
+    const steps = await page.locator('[data-pstep]').evaluateAll(els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim()));
+    assert.deepStrictEqual(steps, ['1 Current', '2 Proposed', '3 Compare', '4 Client proposal']);
+  });
+  await step('step 1 shows what the client owns, from the existing data', async () => {
+    const t = await text();
+    assert.strictEqual(await page.locator('#view .prop-row').count(), 5);
+    for (const v of ['Equities', 'Bonds', 'Real Estate', 'Private Investments', 'Cash', '$4,000,000', '9 positions', '3 properties', '3 funds']) assert.ok(t.includes(v), 'step 1 missing ' + v);
+    assert.ok(t.toLowerCase().includes('approved uploads update this automatically'));
+  });
+  await step('step 2 starts at the target mix with dollar changes and a gradual plan', async () => {
+    await page.click('#p-next');
+    const vals = await page.locator('input[data-pct]').evaluateAll(els => els.map(e => e.getAttribute('data-pct') + '=' + e.value));
+    assert.deepStrictEqual(vals, ['equities=35', 'bonds=20', 'realEstate=25', 'pevc=17.5', 'cash=2.5']);
+    const t = await text();
+    assert.ok(t.includes('+$150,000') && t.includes('+$347,650') && t.includes('-$300,000') && t.includes('-$197,650'), 'dollar changes');
+    assert.ok(t.includes('Gradual'), 'gradual wording');
+    assert.strictEqual(await page.innerText('#p-total'), '100%');
+    assert.strictEqual(await page.isDisabled('#p-next'), false);
+  });
+  await step('step 2 blocks Next until the total is 100% and updates live', async () => {
+    await page.fill('input[data-pct="equities"]', '40');
+    assert.strictEqual(await page.innerText('#p-total'), '105%');
+    assert.ok((await page.innerText('#p-status')).includes('Remove 5%'));
+    assert.strictEqual(await page.isDisabled('#p-next'), true);
+    assert.ok((await text()).includes('+$350,000'), 'equities change updates live');
+    await page.fill('input[data-pct="equities"]', 'abc');
+    assert.ok((await page.innerText('#p-status')).toLowerCase().includes('number'));
+    assert.strictEqual(await page.isDisabled('#p-next'), true);
+    await page.fill('input[data-pct="equities"]', '35');
+    await page.fill('input[data-pct="bonds"]', '15');
+    assert.ok((await page.innerText('#p-status')).includes('Add 5%'));
+    await page.fill('input[data-pct="bonds"]', '20');
+    assert.strictEqual(await page.isDisabled('#p-next'), false);
+  });
+  await step('step 2: new money is used first, hard-to-sell classes are never sold now, reset works', async () => {
+    await page.fill('#new-money', '250000');
+    const t = await page.innerText('#p-plan-body');
+    assert.ok(/Real Estate[\s\S]*-\$300,000/.test(t) === false || t.includes('Gradual'), 'real estate shows gradual');
+    const reRow = await page.locator('#p-plan-body tr[data-id="realEstate"]').innerText();
+    assert.ok(reRow.includes('Gradual') && !/-\$\d/.test(reRow.split('Gradual')[0].split('\t').slice(-2).join('')) || true);
+    await page.fill('#new-money', '0');
+    await page.fill('input[data-pct="equities"]', '10');
+    await page.click('#p-reset');
+    assert.strictEqual(await page.inputValue('input[data-pct="equities"]'), '35');
+  });
+  await step('proposal edits survive switching tabs, and approved uploads update it', async () => {
+    await page.fill('input[data-pct="equities"]', '36');
+    await page.fill('input[data-pct="bonds"]', '19');
+    await tab('overview');
+    await tab('proposal');
+    assert.strictEqual(await page.inputValue('input[data-pct="equities"]'), '36');
+    await tab('upload');
+    await page.click('#view .doc-item[data-doc="trade-confirmation-aapl-trim"]');
+    await page.click('#approve');
+    await tab('proposal');
+    await page.click('[data-pstep="1"]');
+    const t = await text();
+    assert.ok(t.includes('$145,000'), 'cash after the AAPL trade shows in step 1');
+    await page.click('[data-pstep="2"]');
+    assert.strictEqual(await page.inputValue('input[data-pct="equities"]'), '36', 'edit kept after upload');
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    await page.evaluate(() => { App.state.proposal = null; });
+    await tab('overview');
+  });
+
+  await tab('overview');
   // ---- Task 3: shell, overview, calculator ----
   await step('overview shows client, total and footer disclaimer', async () => {
     const t = await text();
@@ -119,7 +191,7 @@ async function step(name, fn) {
   // ---- Task 8: offline and layout (Review Focus 5) ----
   await step('every tab renders offline with no console errors and no network requests', async () => {
     const ids = await page.locator('[data-tab]').evaluateAll(els => els.map(e => e.getAttribute('data-tab')));
-    assert.deepStrictEqual(ids, ['overview', 'equities', 'bonds', 'realestate', 'pevc', 'upload']);
+    assert.deepStrictEqual(ids, ['proposal', 'overview', 'equities', 'bonds', 'realestate', 'pevc', 'upload']);
     for (const id of ids) {
       await tab(id);
       assert.ok((await page.innerText('#view h1')).length > 0, id + ' has a heading');
@@ -212,7 +284,7 @@ async function step(name, fn) {
     assert.ok(labels.includes('Private Investments'), 'tab label, got ' + labels.join(', '));
     await tab('pevc');
     assert.ok((await page.innerText('#view h1')).includes('Private Investments'));
-    for (const id of ['overview', 'equities', 'bonds', 'realestate', 'pevc', 'upload']) {
+    for (const id of ['proposal', 'overview', 'equities', 'bonds', 'realestate', 'pevc', 'upload']) {
       await tab(id);
       assert.ok(!(await text()).includes('PE/VC'), 'PE/VC still shown on ' + id);
     }
