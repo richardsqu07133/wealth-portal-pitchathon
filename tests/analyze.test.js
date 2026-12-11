@@ -20,7 +20,7 @@ test('other documents go to the server and come back as a checked doc', async ()
   let sent;
   const fakeFetch = async (url, o) => { sent = JSON.parse(o.body); return { ok: true, status: 200, json: async () => ({ type: 'capital_call', summary: 's', fields: [
     { key: 'fund', value: 'Harbor Buyout Partners II', quote: 'q', confidence: 'high' }, { key: 'amount', value: '45000', quote: 'q', confidence: 'medium' }, { key: 'dueDate', value: 'January 15, 2027', quote: 'q', confidence: 'high' }] }) }; };
-  const r = await A.analyze({ name: 'c.txt', mime: 'text/plain', text: 'a capital call' }, { fetch: fakeFetch });
+  const r = await A.analyze({ name: 'c.txt', mime: 'text/plain', text: 'a capital call' }, { fetch: fakeFetch, allowAI: true });
   assert.strictEqual(sent.name, 'c.txt'); assert.strictEqual(r.source, 'ai');
   const doc = A.buildDoc(r, 'c.txt', seed);
   assert.deepStrictEqual(doc.problems, []); assert.strictEqual(doc.changes.length, 2);
@@ -31,8 +31,8 @@ test('other documents go to the server and come back as a checked doc', async ()
   assert.strictEqual(E.approve(a.portfolio, doc.id).applied, false, 'only once');
 });
 test('a missing server gives a plain message, a server error passes its message on', async () => {
-  await assert.rejects(() => A.analyze({ name: 'x.txt', mime: 'text/plain', text: 'hi' }, { fetch: async () => { throw new TypeError('fetch failed'); } }), /server is not running/);
-  await assert.rejects(() => A.analyze({ name: 'x.txt', mime: 'text/plain', text: 'hi' }, { fetch: async () => ({ ok: false, status: 502, json: async () => ({ error: 'The analysis service failed: boom' }) }) }), /boom/);
+  await assert.rejects(() => A.analyze({ name: 'x.txt', mime: 'text/plain', text: 'hi' }, { allowAI: true, fetch: async () => { throw new TypeError('fetch failed'); } }), /server is not running/);
+  await assert.rejects(() => A.analyze({ name: 'x.txt', mime: 'text/plain', text: 'hi' }, { allowAI: true, fetch: async () => ({ ok: false, status: 502, json: async () => ({ error: 'The analysis service failed: boom' }) }) }), /boom/);
 });
 test('unknown type and incomplete fields block approval and change nothing', () => {
   const u = A.buildDoc({ source: 'ai', type: 'unknown', summary: 'A menu', fields: [] }, 'menu.pdf', seed);

@@ -181,6 +181,7 @@
   }
 
   function display(def, v) {
+    if (/^eps/.test(def.key)) return (v < 0 ? '-$' : '$') + Math.abs(v).toFixed(2);
     if (def.kind === 'money' || (def.kind === 'signed' && Math.abs(v) >= 1000)) return Fmt.usd(v);
     return String(v);
   }

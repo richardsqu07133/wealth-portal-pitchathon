@@ -337,16 +337,42 @@ async function step(name, fn) {
     assert.deepStrictEqual(requests.slice(before).filter(u => !u.startsWith('file://')), [], 'tags path makes no network request');
   });
 
+  await step('upload: a rendered 10-Q page is read from its statement tables, locally, without AI', async () => {
+    const before = requests.length;
+    await tab('upload');
+    await page.setInputFiles('#file-input', path.resolve(__dirname, '..', 'samples', 'sample-10q-report.html'));
+    await page.waitForSelector('#view .pill.ok:has-text("statement tables")');
+    const t = await text();
+    for (const v of ['XMPL', '$482,000,000', '$51,000,000', '$218,000,000', 'Revenue $ 482 $ 432', 'medium']) assert.ok(t.includes(v), 'missing ' + v);
+    assert.strictEqual(await page.locator('#send-ai').count(), 0, 'no AI prompt when it was readable');
+    assert.deepStrictEqual(requests.slice(before).filter(u => !u.startsWith('file://')), []);
+  });
+
   const analysisServer = require('../server/analyze.js');
-  let fakeReply = null;
-  const server = analysisServer.createServer(async () => fakeReply);
+  let fakeReply = null, modelCalls = 0;
+  const server = analysisServer.createServer(async () => { modelCalls++; return fakeReply; });
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const analyzeUrl = 'http://127.0.0.1:' + server.address().port + '/analyze';
   const reply = (type, fields) => ({ type, summary: 'Test summary <b>x</b>', fields: fields.map(([key, value]) => ({ key, value, quote: 'quote for ' + key + ' <i>', confidence: 'high' })) });
   const fs = require('node:fs'), os = require('node:os');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wp-'));
   const file = (name, body) => { const f = path.join(tmp, name); fs.writeFileSync(f, body); return f; };
+  // Documents that cannot be read locally wait for the advisor's explicit choice before anything is sent.
+  const sendToAI = async f => { await page.setInputFiles('#file-input', f); await page.waitForSelector('#send-ai'); await page.click('#send-ai'); };
 
+  await step('upload: a document that needs AI is held back until the advisor clicks Send', async () => {
+    fakeReply = reply('unknown', []);
+    const calls = modelCalls;
+    await page.evaluate(u => { window.ANALYZE_URL = u; }, analyzeUrl);
+    await tab('upload');
+    await page.setInputFiles('#file-input', file('held.txt', 'a private note'));
+    await page.waitForSelector('#send-ai');
+    assert.ok((await text()).includes('needs AI'));
+    assert.strictEqual(modelCalls, calls, 'nothing sent yet');
+    await page.click('#cancel-ai');
+    assert.strictEqual(await page.locator('#send-ai').count(), 0);
+    assert.strictEqual(modelCalls, calls, 'still nothing sent after Do not send');
+  });
   await step('upload: server missing gives a plain message and the page keeps working', async () => {
     const dead = require('node:net').createServer();
     await new Promise(r => dead.listen(0, '127.0.0.1', r));
@@ -355,7 +381,7 @@ async function step(name, fn) {
     const errorsBefore = errors.length;
     await page.evaluate(p => { window.ANALYZE_URL = 'http://127.0.0.1:' + p + '/analyze'; }, deadPort);
     await tab('upload');
-    await page.setInputFiles('#file-input', file('notice.txt', 'Capital call'));
+    await sendToAI(file('notice.txt', 'Capital call'));
     await page.waitForSelector('#view .alert.warn:has-text("not running")');
     errors.splice(errorsBefore); // the browser logs the refused connection; that is the expected case here
     await tab('overview');
@@ -365,7 +391,7 @@ async function step(name, fn) {
     await page.evaluate(u => { window.ANALYZE_URL = u; }, analyzeUrl);
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
     await tab('upload');
-    await page.setInputFiles('#file-input', file('call-notice.txt', 'HARBOR capital call $45,000'));
+    await sendToAI(file('call-notice.txt', 'HARBOR capital call $45,000'));
     await page.waitForSelector('#view .pill.sim:has-text("AI extraction")');
     const t = await text();
     for (const v of ['Harbor Buyout Partners II', '$45,000', '2027-01-15', 'quote for fund', 'Calls due in 90 days']) assert.ok(t.includes(v), 'missing ' + v);
@@ -377,18 +403,18 @@ async function step(name, fn) {
   });
   await step('upload: unknown fund or unrecognized document cannot be approved', async () => {
     fakeReply = reply('capital_call', [['fund', 'Mystery Fund'], ['amount', '1000'], ['dueDate', '2027-02-01']]);
-    await page.setInputFiles('#file-input', file('mystery.txt', 'mystery fund call'));
+    await sendToAI(file('mystery.txt', 'mystery fund call'));
     await page.waitForSelector('#view .alert.warn:has-text("did not guess")');
     assert.strictEqual(await page.isDisabled('#approve'), true);
     fakeReply = reply('unknown', []);
-    await page.setInputFiles('#file-input', file('menu.txt', 'lunch menu'));
+    await sendToAI(file('menu.txt', 'lunch menu'));
     await page.waitForSelector('#view .alert.warn:has-text("could not tell")');
     assert.strictEqual(await page.isDisabled('#approve'), true);
     assert.strictEqual(await page.evaluate(() => App.state.portfolio.pevc.calls.length), 4, 'nothing changed');
   });
   await step('upload: AI trade confirmation updates Equities and Overview cash', async () => {
     fakeReply = reply('trade_confirmation', [['ticker', 'JPM'], ['action', 'sell'], ['shares', '100'], ['price', '250']]);
-    await page.setInputFiles('#file-input', file('trade.txt', 'sold 100 JPM at 250'));
+    await sendToAI(file('trade.txt', 'sold 100 JPM at 250'));
     await page.waitForSelector('#view .pill.sim');
     const cash = await page.evaluate(() => App.state.portfolio.cash);
     await page.click('#approve');

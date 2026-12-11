@@ -38,7 +38,7 @@
     const m = n => n === undefined ? '-' : Fmt.usdShort(n);
     const held = t => p.equities.holdings.some(h => h.ticker.toLowerCase() === t.toLowerCase());
     return '<div class="card" style="margin-top:16px;overflow-x:auto"><h2>Recent filings</h2><table><thead><tr><th>Ticker</th><th>Form</th><th>Period ends</th><th>Revenue</th><th>Net income</th><th>Diluted EPS</th><th>Held?</th></tr></thead><tbody>' +
-      p.filings.map(f => '<tr><td>' + f.ticker.toUpperCase() + '</td><td>' + f.form + '</td><td>' + f.periodEnd + '</td><td>' + m(f.revenue) + '</td><td>' + m(f.netIncome) + '</td><td>' + (f.epsDiluted === undefined ? '-' : '$' + f.epsDiluted) + '</td><td>' + (held(f.ticker) ? 'Yes' : 'No') + '</td></tr>').join('') +
+      p.filings.map(f => '<tr><td>' + f.ticker.toUpperCase() + '</td><td>' + f.form + '</td><td>' + f.periodEnd + '</td><td>' + m(f.revenue) + '</td><td>' + m(f.netIncome) + '</td><td>' + (f.epsDiluted === undefined ? '-' : '$' + f.epsDiluted.toFixed(2)) + '</td><td>' + (held(f.ticker) ? 'Yes' : 'No') + '</td></tr>').join('') +
       '</tbody></table></div>';
   }
   window.TABS = window.TABS || [];

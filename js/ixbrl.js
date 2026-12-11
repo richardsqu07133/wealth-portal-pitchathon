@@ -5,6 +5,7 @@
   else root.Ixbrl = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const MONTHS = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+  const ABBREV = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   // Several tag names can mean the same thing, so each field lists the ones we accept, best first.
   const CONCEPTS = {
     revenue: ['us-gaap:Revenues', 'us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax', 'us-gaap:SalesRevenueNet'],
@@ -28,8 +29,10 @@
     t = String(t || '').trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return t;
     const m = t.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),?\s+(\d{4})$/);
-    if (!m || !MONTHS[m[1].toLowerCase()]) return null;
-    return m[3] + '-' + String(MONTHS[m[1].toLowerCase()]).padStart(2, '0') + '-' + String(+m[2]).padStart(2, '0');
+    if (!m) return null;
+    const mon = MONTHS[m[1].toLowerCase()] || ABBREV[m[1].slice(0, 3).toLowerCase()];
+    if (!mon || (!MONTHS[m[1].toLowerCase()] && m[1].length > 4)) return null; // abbreviations like Oct. or Sept.
+    return m[3] + '-' + String(mon).padStart(2, '0') + '-' + String(+m[2]).padStart(2, '0');
   }
 
   const dayNumber = iso => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 86400000;

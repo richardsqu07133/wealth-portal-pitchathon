@@ -1,8 +1,8 @@
 // Upload tab: canned sample documents plus the advisor's own files, always with advisor approval.
 (function () {
-  let selected = null, busy = null, error = null;
+  let selected = null, busy = null, error = null, pending = null;
   const esc = s => String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  const SOURCE = { tags: ['Read from the filing tags (exact)', 'ok'], ai: ['AI extraction: check every value', 'sim'] };
+  const SOURCE = { tags: ['Read from the filing tags (exact)', 'ok'], text: ['Read from the statement tables, no AI: check the quoted rows', 'ok'], ai: ['AI extraction: check every value', 'sim'] };
 
   function render(p) {
     const applied = id => (p.appliedDocs || []).indexOf(id) >= 0;
@@ -13,6 +13,7 @@
       d.filename + ' <span class="note">' + d.kind + '</span>' + (applied(d.id) ? ' <span class="pill ok">applied</span>' : '') + '</button>').join('');
     const doc = Extraction.find(selected);
     const banner = (busy ? '<p class="msg">Reading ' + esc(busy) + '...</p>' : '') + (error ? '<div class="alert warn">' + esc(error) + '</div>' : '');
+    const ask = pending ? '<div class="card" style="margin:0 0 12px;border-color:var(--warn)"><h2>' + esc(pending.input.name) + ' needs AI</h2><p>' + esc(pending.reason) + '</p><p class="note">I tried to read it on this computer first. Reading it with AI means the whole file is sent to Claude through the analysis server. Only continue if that is fine for this document.</p><p><button class="btn" id="send-ai">Send to AI analysis</button> <button class="btn ghost" id="cancel-ai">Do not send</button></p></div>' : '';
     let panel = '<p class="msg">Upload your own document, or pick a sample. The portal reads it and shows what it found for you to check.</p>';
     if (doc && doc.uploaded) {
       const done = applied(doc.id), blocked = doc.problems.length > 0, src = SOURCE[doc.source] || ['', 'sim'];
@@ -38,23 +39,34 @@
         (done ? '<p class="msg">The dashboard now reflects this document.</p>' : '');
     }
     const picker = '<h2>Your document</h2><p><input type="file" id="file-input" accept=".pdf,.htm,.html,.xhtml,.txt,.png,.jpg,.jpeg"></p>' +
-      '<p class="note">SEC filings (.htm with tags) are read in your browser, offline and exactly. Anything else is sent to the local analysis server, which sends it to Claude to read. Use fictional or test documents only in this demo.</p>' +
+      '<p class="note">SEC filings are read on this computer first: filing tags (exact), then statement tables. Anything it cannot read stays here until you choose to send it to AI, which goes through the local analysis server to Claude. Use fictional or test documents only in this demo.</p>' +
       (mine ? '<h2 style="margin-top:14px">Uploaded this session</h2>' + mine : '');
     return '<h1>Upload documents</h1><p class="sub">Workflow: upload, read, advisor verifies, dashboard updates. Sample documents below are simulated; your own files are really read.</p>' +
-      '<div class="grid two"><div class="card">' + picker + '<h2 style="margin-top:14px">Sample documents (simulated)</h2>' + list + '</div><div class="card">' + banner + panel + '</div></div>';
+      '<div class="grid two"><div class="card">' + picker + '<h2 style="margin-top:14px">Sample documents (simulated)</h2>' + list + '</div><div class="card">' + banner + ask + panel + '</div></div>';
   }
 
+  function finish(input, result) {
+    const doc = Extraction.register(Analyze.buildDoc(result, input.name, App.state.portfolio));
+    selected = doc.id; busy = null; pending = null; App.render();
+  }
+  function run(input, allowAI) {
+    busy = input.name; error = null; App.render();
+    Analyze.analyze(input, { allowAI: allowAI }).then(result => finish(input, result)).catch(err => {
+      busy = null;
+      if (err.needsAI) { pending = { input: input, reason: err.message }; error = null; selected = null; } else { pending = null; error = err.message; }
+      App.render();
+    });
+  }
   document.addEventListener('change', function (e) {
     if (e.target.id !== 'file-input' || !e.target.files || !e.target.files[0]) return;
     const file = e.target.files[0];
-    busy = file.name; error = null; App.render();
-    Analyze.readFile(file).then(input => Analyze.analyze(input).then(result => {
-      const doc = Extraction.register(Analyze.buildDoc(result, file.name, App.state.portfolio));
-      selected = doc.id; busy = null; App.render();
-    })).catch(err => { busy = null; error = err.message; App.render(); });
+    pending = null; busy = file.name; error = null; App.render();
+    Analyze.readFile(file).then(input => run(input, false)).catch(err => { busy = null; error = err.message; App.render(); });
   });
 
   document.addEventListener('click', function (e) {
+    if (e.target.closest('#send-ai') && pending) { run(pending.input, true); return; }
+    if (e.target.closest('#cancel-ai')) { pending = null; App.render(); return; }
     const d = e.target.closest('.doc-item');
     if (d) { selected = d.getAttribute('data-doc'); App.render(); return; }
     const g = e.target.closest('[data-goto]');

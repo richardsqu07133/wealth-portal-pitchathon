@@ -1,19 +1,31 @@
 // Document analysis. SEC filings with inline XBRL tags are read in the browser (exact, offline).
 // Everything else is sent to the local analysis server, which asks Claude. The advisor approves either way.
 (function (root, factory) {
-  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ixbrl.js'), require('./doctypes.js'));
-  else root.Analyze = factory(root.Ixbrl, root.DocTypes);
-})(typeof self !== 'undefined' ? self : this, function (Ixbrl, DocTypes) {
+  if (typeof module === 'object' && module.exports) module.exports = factory(require('./ixbrl.js'), require('./doctypes.js'), require('./statements.js'));
+  else root.Analyze = factory(root.Ixbrl, root.DocTypes, root.Statements);
+})(typeof self !== 'undefined' ? self : this, function (Ixbrl, DocTypes, Statements) {
   const DEFAULT_URL = 'http://127.0.0.1:8787/analyze';
   const MAX_BYTES = 10 * 1024 * 1024;
   const NO_SERVER = 'The analysis server is not running. Start it with "node server/analyze.js" (it needs an ANTHROPIC_API_KEY), or upload an SEC filing (.htm) which is read offline without a server.';
 
   // input: { name, mime, text } or { name, mime, base64 }. Resolves to { source, type, summary, fields }.
+  // Local readers always go first (filing tags, then statement tables). The file is only sent to the AI when
+  // opts.allowAI is true, so the caller has to ask the advisor first. Otherwise the error has needsAI set.
   async function analyze(input, opts) {
     opts = opts || {};
+    let reason = '';
     if (input.text && Ixbrl.detect(input.text)) {
       const r = Ixbrl.summary(input.text);
       return { source: 'tags', type: 'sec_filing', summary: r.summary, fields: r.fields };
+    }
+    if (input.text) {
+      const s = Statements.summary(input.text);
+      if (s && s.fields.length) return { source: 'text', type: 'sec_filing', summary: s.summary, fields: s.fields };
+      if (s) reason = s.reason;
+    }
+    if (!opts.allowAI) {
+      const e = new Error(reason ? 'This looks like a filing, but ' + reason.charAt(0).toLowerCase() + reason.slice(1) : 'This document cannot be read without AI.');
+      e.needsAI = true; throw e;
     }
     const doFetch = opts.fetch || (typeof fetch === 'function' ? fetch : null);
     if (!doFetch) throw new Error(NO_SERVER);

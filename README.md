@@ -41,8 +41,8 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 
 The Upload tab has a file picker next to the simulated samples.
 
-- **SEC filings (10-Q, 10-K) saved as .htm** are read in the browser from their built-in XBRL tags. Exact, offline, no server. Try `samples/sample-10q.htm` (fictional).
-- **Everything else** (PDF, scans, text) goes to a small local server that asks Claude to classify the document and extract its fields:
+- **SEC filings (10-Q, 10-K)** are always read on this computer first, in this order: (1) built-in XBRL tags, exact (`samples/sample-10q.htm`, fictional); (2) the statement tables of a rendered report page, with each number shown next to the row it came from (`samples/sample-10q-report.html`, fictional). Both work offline with no server and no AI.
+- **Everything else** (PDF, scans, text, or a filing page the reader cannot match with certainty) is never sent automatically. The portal says it needs AI and waits for you to click "Send to AI analysis". Then it goes to a small local server that asks Claude to classify the document and extract its fields:
 
 ```bash
 ANTHROPIC_API_KEY=your-key npm run analyze
@@ -59,6 +59,6 @@ Every result shows the value, the quote it came from and a confidence level, and
 
 ## Files
 
-`js/ixbrl.js` filing-tag reader · `js/doctypes.js` document types and effects · `js/analyze.js` routing · `server/analyze.js` local Claude server · `js/assumptions.js` editable return/risk assumptions · `js/volatility.js` volatility calculator (stocks, bonds, real estate, portfolio; decimals, not percents) · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
+`js/ixbrl.js` filing-tag reader · `js/statements.js` statement-table reader · `js/doctypes.js` document types and effects · `js/analyze.js` routing · `server/analyze.js` local Claude server · `js/assumptions.js` editable return/risk assumptions · `js/volatility.js` volatility calculator (stocks, bonds, real estate, portfolio; decimals, not percents) · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
 `js/extraction.js` simulated extraction · one script per tab (`equities.js`, `bonds.js`, `realestate.js`,
 `pevc.js`, `upload.js`, `overview.js`) · `js/app.js` shell. Design: `docs/superpowers/specs/`.
