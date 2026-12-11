@@ -76,3 +76,4 @@ td.low-occ { background: var(--warn-soft); }
   .proposal-page td, .proposal-page th { padding: 3px 6px; }
   @page { margin: 12mm; }
 }
+tr.low td { background: #fff4f2; }

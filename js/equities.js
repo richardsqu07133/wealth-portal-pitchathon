@@ -30,7 +30,16 @@
       '<div class="strip"><span>Client: <b>' + p.client.name + '</b></span><span>Equity value: <b>' + Fmt.usdShort(total) + '</b></span><span>Day: <b>' + day + '</b></span><span>Cash: <b>' + Fmt.usdShort(p.cash) + '</b></span><span>Unrealized: ' + gl(total - cost) + '</span></div>' +
       '<div class="card" style="overflow-x:auto"><table><thead><tr><th>Ticker</th><th>Shares</th><th>Cost</th><th>Price</th><th>Value</th><th>Gain/Loss</th><th>% of equity</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
       '<div class="grid two" style="margin-top:16px"><div class="card"><h2>Sector mix</h2>' + sectorRows + '</div><div class="card"><h2>Performance vs S&amp;P 500</h2><table>' + perf + '</table></div></div>' +
-      next + '<div class="card" style="margin-top:16px"><h2>Alerts</h2>' + notes.join('') + '</div>';
+      next + '<div class="card" style="margin-top:16px"><h2>Alerts</h2>' + notes.join('') + '</div>' + filings(p);
+  }
+  // Notes added by approved SEC filings (10-Q or 10-K). They never change holdings.
+  function filings(p) {
+    if (!p.filings || !p.filings.length) return '';
+    const m = n => n === undefined ? '-' : Fmt.usdShort(n);
+    const held = t => p.equities.holdings.some(h => h.ticker.toLowerCase() === t.toLowerCase());
+    return '<div class="card" style="margin-top:16px;overflow-x:auto"><h2>Recent filings</h2><table><thead><tr><th>Ticker</th><th>Form</th><th>Period ends</th><th>Revenue</th><th>Net income</th><th>Diluted EPS</th><th>Held?</th></tr></thead><tbody>' +
+      p.filings.map(f => '<tr><td>' + f.ticker.toUpperCase() + '</td><td>' + f.form + '</td><td>' + f.periodEnd + '</td><td>' + m(f.revenue) + '</td><td>' + m(f.netIncome) + '</td><td>' + (f.epsDiluted === undefined ? '-' : '$' + f.epsDiluted) + '</td><td>' + (held(f.ticker) ? 'Yes' : 'No') + '</td></tr>').join('') +
+      '</tbody></table></div>';
   }
   window.TABS = window.TABS || [];
   window.TABS.push({ id: 'equities', label: 'Equities', render: render });

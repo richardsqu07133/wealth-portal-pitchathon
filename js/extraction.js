@@ -63,13 +63,19 @@
     }
   ];
 
+  // Documents the advisor uploaded this session (analyzed by tags or by AI). Kept in memory only.
+  const UPLOADED = [];
+  function register(doc) { if (!UPLOADED.some(d => d.id === doc.id)) UPLOADED.push(doc); return doc; }
+  function find(id) { return DOCS.concat(UPLOADED).find(d => d.id === id); }
+
   function approve(p, docId) {
-    const doc = DOCS.find(d => d.id === docId);
+    const doc = find(docId);
     if (!doc || (p.appliedDocs || []).indexOf(docId) >= 0) return { portfolio: p, applied: false };
     const next = doc.apply(p);
+    if (!next) return { portfolio: p, applied: false };
     next.appliedDocs = (p.appliedDocs || []).concat(docId);
     return { portfolio: next, applied: true };
   }
 
-  return { DOCS: DOCS, approve: approve };
+  return { DOCS: DOCS, UPLOADED: UPLOADED, register: register, find: find, approve: approve };
 });

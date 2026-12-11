@@ -37,6 +37,21 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 
 **Simulated:** document extraction (4 canned samples), all fictional client data, no live prices. Return, volatility, yield and drawdown figures are illustrative assumptions in `js/assumptions.js` (labeled "Illustrative, hypothetical"); drawdown is a rough weighted estimate. Not investment advice.
 
+## Analyzing your own documents (hybrid)
+
+The Upload tab has a file picker next to the simulated samples.
+
+- **SEC filings (10-Q, 10-K) saved as .htm** are read in the browser from their built-in XBRL tags. Exact, offline, no server. Try `samples/sample-10q.htm` (fictional).
+- **Everything else** (PDF, scans, text) goes to a small local server that asks Claude to classify the document and extract its fields:
+
+```bash
+ANTHROPIC_API_KEY=your-key npm run analyze
+```
+
+Then open `index.html` as usual. Try `samples/sample-capital-call.txt` (fictional). The key stays on the server and never reaches the browser. The server only accepts calls from a local file or localhost page, and the file is sent to Claude, so use fictional or test documents only. Set `ANALYZE_MODEL` to pick a different model.
+
+Every result shows the value, the quote it came from and a confidence level, and nothing changes until the advisor approves. Unknown documents, unknown funds, properties or tickers, and incomplete fields cannot be approved. Supported types live in `js/doctypes.js`; add one entry there to support a new document type. SEC filings only add a note on the Equities tab.
+
 ## Roadmap
 
 - **Phase B:** database, live equity and bond price feeds with saved-price fallback.
@@ -44,6 +59,6 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 
 ## Files
 
-`js/assumptions.js` editable return/risk assumptions · `js/volatility.js` volatility calculator (stocks, bonds, real estate, portfolio; decimals, not percents) · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
+`js/ixbrl.js` filing-tag reader · `js/doctypes.js` document types and effects · `js/analyze.js` routing · `server/analyze.js` local Claude server · `js/assumptions.js` editable return/risk assumptions · `js/volatility.js` volatility calculator (stocks, bonds, real estate, portfolio; decimals, not percents) · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
 `js/extraction.js` simulated extraction · one script per tab (`equities.js`, `bonds.js`, `realestate.js`,
 `pevc.js`, `upload.js`, `overview.js`) · `js/app.js` shell. Design: `docs/superpowers/specs/`.

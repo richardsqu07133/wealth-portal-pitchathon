@@ -319,6 +319,85 @@ async function step(name, fn) {
     await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
   });
 
+  // ---- Own documents: tags (offline) and AI via the real server code with a fake model ----
+  await step('upload: an SEC filing is read from its tags offline and adds a note on Equities', async () => {
+    const before = requests.length;
+    await tab('upload');
+    await page.setInputFiles('#file-input', path.resolve(__dirname, '..', 'samples', 'sample-10q.htm'));
+    await page.waitForSelector('#view .pill.ok:has-text("filing tags")');
+    const t = await text();
+    for (const v of ['XMPL', '10-Q', '2026-09-30', '$482,300,000', 'us-gaap:Revenues', 'not currently held']) assert.ok(t.includes(v), 'missing ' + v);
+    assert.strictEqual(await page.isDisabled('#approve'), false);
+    const cash = await page.evaluate(() => App.state.portfolio.cash);
+    await page.click('#approve');
+    assert.strictEqual(await page.evaluate(() => App.state.portfolio.cash), cash, 'a filing never changes cash');
+    await tab('equities');
+    const e = await text();
+    assert.ok(e.includes('Recent filings') && e.includes('XMPL') && e.includes('$482.3M'), 'filings card');
+    assert.deepStrictEqual(requests.slice(before).filter(u => !u.startsWith('file://')), [], 'tags path makes no network request');
+  });
+
+  const analysisServer = require('../server/analyze.js');
+  let fakeReply = null;
+  const server = analysisServer.createServer(async () => fakeReply);
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const analyzeUrl = 'http://127.0.0.1:' + server.address().port + '/analyze';
+  const reply = (type, fields) => ({ type, summary: 'Test summary <b>x</b>', fields: fields.map(([key, value]) => ({ key, value, quote: 'quote for ' + key + ' <i>', confidence: 'high' })) });
+  const fs = require('node:fs'), os = require('node:os');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wp-'));
+  const file = (name, body) => { const f = path.join(tmp, name); fs.writeFileSync(f, body); return f; };
+
+  await step('upload: server missing gives a plain message and the page keeps working', async () => {
+    const dead = require('node:net').createServer();
+    await new Promise(r => dead.listen(0, '127.0.0.1', r));
+    const deadPort = dead.address().port;
+    await new Promise(r => dead.close(r));
+    const errorsBefore = errors.length;
+    await page.evaluate(p => { window.ANALYZE_URL = 'http://127.0.0.1:' + p + '/analyze'; }, deadPort);
+    await tab('upload');
+    await page.setInputFiles('#file-input', file('notice.txt', 'Capital call'));
+    await page.waitForSelector('#view .alert.warn:has-text("not running")');
+    errors.splice(errorsBefore); // the browser logs the refused connection; that is the expected case here
+    await tab('overview');
+  });
+  await step('upload: AI result shows quotes, escapes markup, and approving adds the call', async () => {
+    fakeReply = reply('capital_call', [['fund', 'Harbor Buyout Partners II'], ['amount', '$45,000.00'], ['dueDate', 'January 15, 2027']]);
+    await page.evaluate(u => { window.ANALYZE_URL = u; }, analyzeUrl);
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+    await tab('upload');
+    await page.setInputFiles('#file-input', file('call-notice.txt', 'HARBOR capital call $45,000'));
+    await page.waitForSelector('#view .pill.sim:has-text("AI extraction")');
+    const t = await text();
+    for (const v of ['Harbor Buyout Partners II', '$45,000', '2027-01-15', 'quote for fund', 'Calls due in 90 days']) assert.ok(t.includes(v), 'missing ' + v);
+    assert.ok(t.includes('<i>'), 'markup shown as text, not run');
+    assert.strictEqual(await page.locator('#view i').count(), 0, 'no injected elements');
+    await page.click('#approve');
+    assert.strictEqual(await page.evaluate(() => App.state.portfolio.pevc.calls.length), 4);
+    assert.strictEqual(await page.isDisabled('#approve'), true);
+  });
+  await step('upload: unknown fund or unrecognized document cannot be approved', async () => {
+    fakeReply = reply('capital_call', [['fund', 'Mystery Fund'], ['amount', '1000'], ['dueDate', '2027-02-01']]);
+    await page.setInputFiles('#file-input', file('mystery.txt', 'mystery fund call'));
+    await page.waitForSelector('#view .alert.warn:has-text("did not guess")');
+    assert.strictEqual(await page.isDisabled('#approve'), true);
+    fakeReply = reply('unknown', []);
+    await page.setInputFiles('#file-input', file('menu.txt', 'lunch menu'));
+    await page.waitForSelector('#view .alert.warn:has-text("could not tell")');
+    assert.strictEqual(await page.isDisabled('#approve'), true);
+    assert.strictEqual(await page.evaluate(() => App.state.portfolio.pevc.calls.length), 4, 'nothing changed');
+  });
+  await step('upload: AI trade confirmation updates Equities and Overview cash', async () => {
+    fakeReply = reply('trade_confirmation', [['ticker', 'JPM'], ['action', 'sell'], ['shares', '100'], ['price', '250']]);
+    await page.setInputFiles('#file-input', file('trade.txt', 'sold 100 JPM at 250'));
+    await page.waitForSelector('#view .pill.sim');
+    const cash = await page.evaluate(() => App.state.portfolio.cash);
+    await page.click('#approve');
+    assert.strictEqual(await page.evaluate(() => App.state.portfolio.cash), cash + 25000);
+    assert.strictEqual(await page.evaluate(() => App.state.portfolio.equities.holdings.find(h => h.ticker === 'JPM').shares), 600);
+    await page.evaluate(() => App.setPortfolio(structuredClone(window.PORTFOLIO)));
+  });
+  server.close();
+
   // MORE_STEPS (later tasks append above this line)
 
   await browser.close();
