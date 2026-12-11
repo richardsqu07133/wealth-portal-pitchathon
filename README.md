@@ -44,6 +44,6 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 
 ## Files
 
-`js/assumptions.js` editable return/risk assumptions · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
+`js/assumptions.js` editable return/risk assumptions · `js/volatility.js` volatility calculator (stocks, bonds, real estate, portfolio; decimals, not percents) · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
 `js/extraction.js` simulated extraction · one script per tab (`equities.js`, `bonds.js`, `realestate.js`,
 `pevc.js`, `upload.js`, `overview.js`) · `js/app.js` shell. Design: `docs/superpowers/specs/`.
