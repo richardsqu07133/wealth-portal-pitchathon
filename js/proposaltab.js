@@ -61,8 +61,44 @@
       '<p class="nav no-print"><button class="btn ghost" id="p-back">Back</button> <button class="btn ghost" id="p-reset">Reset to target mix</button> <button class="btn" id="p-next"' + (v.ok ? '' : ' disabled') + '>Next: compare</button></p>';
   }
 
-  function step3(p) { return '<div class="card"><p class="msg">Compare is coming next.</p></div>'; }
-  function step4(p) { return '<div class="card"><p class="msg">Client proposal is coming next.</p></div>'; }
+  const HYPO = '<span class="hypo">Illustrative, hypothetical</span>';
+  function currentWeights(p) { const w = {}; Calc.allocation(p).forEach(a => { w[a.id] = a.current; }); return w; }
+  const P1 = n => n.toFixed(1) + '%';
+
+  function step3(p) {
+    const cur = Proposal.metrics(currentWeights(p)), pro = Proposal.metrics(proposed(p));
+    const rows = [
+      ['Expected return per year', 'The average yearly gain we assume over a long time.', cur.expectedReturn, pro.expectedReturn],
+      ['Volatility', 'How much the value bounces up and down in a typical year. Lower is calmer.', cur.volatility, pro.volatility],
+      ['Yield', 'Income paid out each year (interest, dividends, rent) as a share of value.', cur.yield, pro.yield],
+      ['Largest drawdown (rough estimate)', 'The biggest drop from a peak in a bad market. This is a simple weighted average, not a forecast.', cur.maxDrawdown, pro.maxDrawdown],
+      ['Share that is hard to sell quickly', 'Real estate and private investments, which can take months or years to turn into cash.', cur.hardToSellShare, pro.hardToSellShare]
+    ].map(r => {
+      const d = r[3] - r[2];
+      return '<tr><td><b>' + r[0] + '</b><br><span class="note">' + r[1] + '</span></td><td>' + P1(r[2]) + '</td><td>' + P1(r[3]) + '</td><td>' + (Math.abs(d) < 0.05 ? 'No change' : (d > 0 ? '+' : '-') + Math.abs(d).toFixed(1) + ' pts') + '</td></tr>';
+    }).join('');
+    return '<div class="card"><h2>Current vs proposed ' + HYPO + '</h2>' +
+      '<table><thead><tr><th>Measure</th><th>Current</th><th>Proposed</th><th>Difference</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<p class="note">These figures come from assumptions in one editable file (js/assumptions.js). They are illustrative and hypothetical, not predictions or promises.</p></div>' +
+      '<p class="nav no-print"><button class="btn ghost" id="p-back">Back</button> <button class="btn" id="p-next">Next: client proposal</button></p>';
+  }
+
+  function step4(p) {
+    const pl = plan(p), why = Proposal.reasons(p, pl);
+    const cur = Proposal.metrics(currentWeights(p)), pro = Proposal.metrics(proposed(p));
+    const nm = S().newMoney;
+    const items = why.length ? why.map(r => '<li><b>' + r.label + ': ' + signed(r.change) + '</b> <span class="pill">' + r.when + '</span><br>' + r.text + '</li>').join('') : '<li>No changes are proposed. The mix stays as it is today.</li>';
+    const due = Calc.callsDue(p, 365);
+    const note = due > 0 ? '<p>Note: about ' + Fmt.usd(due) + ' of private investment capital calls (money the client has promised to pay into funds) are expected in the next 12 months. Cash on hand is ' + Fmt.usd(p.cash) + '.</p>' : '';
+    return '<div class="card proposal-page"><div class="prop-head"><div><h1 class="print-title">Portfolio proposal for ' + p.client.name + '</h1><p class="sub">Prepared ' + p.asOf + ' &middot; Portfolio value ' + Fmt.usd(Calc.total(p)) + '</p></div>' + HYPO + '</div>' +
+      '<h3>Where you are today and where we suggest going</h3><table><thead><tr><th>Asset class</th><th>Today</th><th>Proposed</th><th>Change</th></tr></thead><tbody>' +
+      pl.rows.map(r => '<tr><td>' + r.label + '</td><td>' + Fmt.pct(r.currentPct) + '</td><td>' + Fmt.pct(r.proposedPct) + '</td><td>' + signed(r.change) + '</td></tr>').join('') + '</tbody></table>' +
+      (nm > 0 ? '<p>This plan assumes ' + Fmt.usd(nm) + ' of new money is added.</p>' : '') +
+      '<h3>What changes and why</h3><ul class="why">' + items + '</ul>' + note +
+      '<h3>What this means</h3><p>Expected return ' + P1(cur.expectedReturn) + ' to ' + P1(pro.expectedReturn) + ', volatility ' + P1(cur.volatility) + ' to ' + P1(pro.volatility) + ', yield ' + P1(cur.yield) + ' to ' + P1(pro.yield) + ', hard to sell ' + P1(cur.hardToSellShare) + ' to ' + P1(pro.hardToSellShare) + '.</p>' +
+      '<p class="fine"><b>Plain words:</b> <i>Volatility</i> is how much value bounces around. <i>Yield</i> is yearly income. <i>Hard to sell</i> means real estate or private investments that take months or years to sell, so those changes happen gradually. All return and risk figures are illustrative and hypothetical. Fictional client and data. Not investment advice.</p></div>' +
+      '<p class="nav no-print"><button class="btn ghost" id="p-back">Back</button> <button class="btn" id="p-print">Print or save as PDF</button></p>';
+  }
 
   function render(p) {
     const s = S();

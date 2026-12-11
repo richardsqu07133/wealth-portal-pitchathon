@@ -17,6 +17,7 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 
 | Tab | What it shows |
 |---|---|
+| Proposal | Guided 4 steps for the advisor: Current, Proposed (editable mix), Compare, one-page Client proposal to print or save as PDF |
 | Overview | Total, mix vs target with drift, and alerts |
 | Equities | Holdings, sector mix, concentration and tax-loss notes |
 | Bonds | Holdings, weighted yield and duration |
@@ -24,13 +25,17 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 | Private Investments | Funds, DPI/TVPI, expected capital calls, cash cover |
 | Upload | Simulated document extraction; the advisor approves and the dashboard updates |
 
-## Demo path (about 90 seconds)
+## Demo path (about 2 minutes)
+
+0. Proposal tab: step 1 shows what the client owns; step 2, change a percentage (it must total 100%) and see dollar changes; step 3, compare; step 4, print the client proposal. Real estate and private investments change gradually, using new money first.
 
 1. Overview: real estate over target, bonds under, alerts.
 2. Private Investments alert: a $75,000 capital call is due in 28 days.
 3. Upload: open the Northbeam capital-call PDF, review the extracted fields, approve. Calls due in 90 days
    become $135,000 and cash is now short.
-4. Equities and Real Estate tabs: the "Next dollar" lines show where new money should go.
+4. Back on Proposal: the approved upload has changed the current mix and the proposal.
+
+**Simulated:** document extraction (4 canned samples), all fictional client data, no live prices. Return, volatility, yield and drawdown figures are illustrative assumptions in `js/assumptions.js` (labeled "Illustrative, hypothetical"); drawdown is a rough weighted estimate. Not investment advice.
 
 ## Roadmap
 
@@ -39,6 +44,6 @@ npm run smoke   # opens index.html in a headless browser and checks every tab
 
 ## Files
 
-`js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
+`js/assumptions.js` editable return/risk assumptions · `js/proposal.js` proposal math · `js/proposaltab.js` the Proposal tab · `js/data.js` fake data · `js/calc.js` allocation, next-dollar and alerts · `js/fmt.js` number formats ·
 `js/extraction.js` simulated extraction · one script per tab (`equities.js`, `bonds.js`, `realestate.js`,
 `pevc.js`, `upload.js`, `overview.js`) · `js/app.js` shell. Design: `docs/superpowers/specs/`.

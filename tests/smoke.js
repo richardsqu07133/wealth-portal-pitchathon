@@ -94,6 +94,30 @@ async function step(name, fn) {
     await page.evaluate(() => { App.state.proposal = null; });
     await tab('overview');
   });
+  await tab('proposal');
+  await step('step 3 compares current and proposed with labels', async () => {
+    await page.click('#p-next');
+    await page.click('[data-pstep="3"]');
+    const t = await text();
+    for (const v of ['Expected return', 'Volatility', 'Yield', 'Largest drawdown', 'hard to sell quickly', 'Illustrative, hypothetical']) assert.ok(t.includes(v), 'step 3 missing ' + v);
+    assert.strictEqual(await page.locator('#view tbody tr').count(), 5);
+  });
+  await step('step 4 is a one-page client proposal with reasons and gradual wording', async () => {
+    await page.click('#p-next');
+    const t = await text();
+    for (const v of ['Portfolio proposal for', 'What changes and why', 'Illustrative, hypothetical', 'gradually', 'J. Smith']) assert.ok(t.includes(v), 'step 4 missing ' + v);
+    assert.strictEqual(await page.locator('.why li').count(), 4);
+    const pdf = await page.pdf({ format: 'Letter' });
+    const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length;
+    assert.strictEqual(pages, 1, 'printed proposal pages: ' + pages);
+  });
+  await step('steps 3 and 4 are locked while the total is not 100%', async () => {
+    await page.click('[data-pstep="2"]');
+    await page.fill('input[data-pct="equities"]', '40');
+    assert.strictEqual(await page.isDisabled('[data-pstep="3"]'), true);
+    assert.strictEqual(await page.isDisabled('[data-pstep="4"]'), true);
+    await page.click('#p-reset');
+  });
 
   await tab('overview');
   // ---- Task 3: shell, overview, calculator ----
